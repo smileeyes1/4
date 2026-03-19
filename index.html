@@ -1,0 +1,239 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>لعبة جدول ٤</title>
+<style>
+/* ---------------------
+   إعدادات عامة
+---------------------- */
+body {
+    background: linear-gradient(#d0f2ff, #97d9ff);
+    font-family: "Cairo", sans-serif;
+    text-align: center;
+}
+
+.container {
+    margin: 40px auto;
+    width: 85%;
+    background: #ffffffcc;
+    padding: 20px;
+    border-radius: 15px;
+    box-shadow: 0 0 15px #555;
+}
+
+h1 {
+    color: #0055aa;
+}
+
+/* ---------------------
+   الشخصية الكرتونية
+---------------------- */
+.character {
+    margin: 20px auto;
+    width: 120px;
+}
+
+.head {
+    width: 120px;
+    height: 120px;
+    background: #ffe0bd;
+    border-radius: 50%;
+    margin: auto;
+    position: relative;
+    border: 3px solid #444;
+}
+
+.eye {
+    width: 18px;
+    height: 18px;
+    background: black;
+    border-radius: 50%;
+    position: absolute;
+    top: 40px;
+}
+.eye.left { left: 30px; }
+.eye.right { right: 30px; }
+
+.mouth {
+    width: 50px;
+    height: 20px;
+    background: #ff6666;
+    border-radius: 0 0 25px 25px;
+    position: absolute;
+    bottom: 30px;
+    left: 35px;
+}
+
+.body {
+    width: 80px;
+    height: 110px;
+    background: #00aaff;
+    margin: auto;
+    border-radius: 20px;
+    border: 3px solid #444;
+}
+
+/* ---------------------
+   الأزرار
+---------------------- */
+button {
+    padding: 10px 25px;
+    margin: 10px;
+    border: none;
+    background: #0077cc;
+    color: white;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 18px;
+}
+button.start {
+    background: #00aa55;
+}
+button:hover {
+    opacity: 0.85;
+}
+
+#feedback {
+    font-size: 22px;
+    margin-top: 20px;
+}
+
+#score {
+    margin-top: 20px;
+    font-size: 24px;
+    color: #aa0000;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- الشخصية -->
+    <div class="character">
+        <div class="head">
+            <div class="eye left"></div>
+            <div class="eye right"></div>
+            <div class="mouth"></div>
+        </div>
+        <div class="body"></div>
+    </div>
+
+    <h1>🎮 لعبة جدول ٤</h1>
+
+    <p id="question">اضغط "ابدأ اللعبة"</p>
+
+    <input id="answer" type="number" placeholder="اكتب الإجابة هنا">
+
+    <div>
+        <button onclick="checkAnswer()">تحقّق</button>
+        <button class="start" onclick="startGame()">ابدأ اللعبة</button>
+    </div>
+
+    <p id="feedback"></p>
+    <p id="score">النتيجة: ٠</p>
+
+</div>
+
+<script>
+/* ---------------------
+   تحويل للأرقام العربية الشرقية
+---------------------- */
+function arabicNum(n) {
+    return String(n).replace(/[0-9]/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+}
+
+let num = 0;
+let score = 0;
+
+/* ---------------------
+   أصوات Web Audio API
+---------------------- */
+function playCorrectSound() {
+    let ctx = new AudioContext();
+    let osc = ctx.createOscillator();
+    osc.type = "triangle";
+    osc.frequency.value = 700;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.25);
+}
+
+function playWrongSound() {
+    let ctx = new AudioContext();
+    let osc = ctx.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.value = 120;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.4);
+}
+
+function playMillionIntro() {
+    let ctx = new AudioContext();
+    let osc = ctx.createOscillator();
+    let gain = ctx.createGain();
+
+    osc.type = "square";
+    osc.frequency.value = 200;
+
+    gain.gain.value = 0.3;
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start();
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 1.5);
+    osc.stop(ctx.currentTime + 1.5);
+}
+
+/* ---------------------
+   بداية اللعبة
+---------------------- */
+function startGame() {
+    playMillionIntro();
+
+    num = Math.floor(Math.random() * 10) + 1;
+
+    document.getElementById("question").innerText =
+        "كم يساوي " + arabicNum(4) + " × " + arabicNum(num) + " ؟";
+
+    document.getElementById("feedback").innerText = "";
+}
+
+/* ---------------------
+   التحقق من الإجابة
+---------------------- */
+function checkAnswer() {
+    let ans = document.getElementById("answer").value;
+
+    if (ans == 4 * num) {
+        score++;
+        playCorrectSound();
+        document.getElementById("feedback").innerText = "✔️ إجابة صحيحة!";
+        document.getElementById("feedback").style.color = "green";
+
+        // الشخصية تبتسم
+        document.querySelector(".mouth").style.background = "#ff4444";
+        document.querySelector(".mouth").style.height = "18px";
+
+    } else {
+        playWrongSound();
+        document.getElementById("feedback").innerText = "❌ حاول مرة أخرى!";
+        document.getElementById("feedback").style.color = "red";
+
+        // الشخصية حزينة
+        document.querySelector(".mouth").style.background = "black";
+        document.querySelector(".mouth").style.height = "5px";
+    }
+
+    document.getElementById("score").innerText = "النتيجة: " + arabicNum(score);
+    startGame();
+}
+</script>
+
+</body>
+</html>
